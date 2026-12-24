@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.text.*?>
+<?import java.lang.*?>
+<?import javafx.scene.chart.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="897.0" prefWidth="1180.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.demo.Controller3">
+    <children>
+        <DatePicker fx:id="DatePickerkaishi1" layoutX="228.0" layoutY="43.0" onAction="#startDatePicked" prefHeight="38.0" prefWidth="281.0" />
+        <DatePicker fx:id="DatePickerjieshu2" layoutX="702.0" layoutY="43.0" onAction="#endDatePicked" prefHeight="38.0" prefWidth="281.0" />
+        <TableView fx:id="Datadaoru" layoutX="185.0" layoutY="104.0" prefHeight="480.0" prefWidth="829.0">
+            <columns>
+                <TableColumn fx:id="Column1" prefWidth="154.0" text="time" />
+                <TableColumn fx:id="Column2" prefWidth="200.0" text="power1" />
+            </columns>
+        </TableView>
+        <Label layoutX="369.0" layoutY="584.0" prefHeight="38.0" prefWidth="61.0" text="表格">
+         <font>
+            <Font size="20.0" />
+         </font></Label>
+        <Label layoutX="713.0" layoutY="590.0" prefHeight="27.0" prefWidth="120.0" text="电力负荷预测">
+         <font>
+            <Font size="20.0" />
+         </font></Label>
+        <Label layoutX="67.0" layoutY="33.0" prefHeight="58.0" prefWidth="120.0" text="选择时间：">
+         <font>
+            <Font size="24.0" />
+         </font></Label>
+        <Label fx:id="dateLable1" layoutX="437.0" layoutY="591.0" prefHeight="27.0" prefWidth="120.0">
+         <font>
+            <Font size="20.0" />
+         </font></Label>
+        <Label fx:id="dateLable2" layoutX="589.0" layoutY="591.0" prefHeight="27.0" prefWidth="130.0">
+         <font>
+            <Font size="20.0" />
+         </font></Label>
+        <Button fx:id="ToggleChartButton" layoutX="477.0" layoutY="624.0" mnemonicParsing="false" onAction="#handleToggleChartButton" prefHeight="67.0" prefWidth="208.0" text="生成图象">
+         <font>
+            <Font size="28.0" />
+         </font></Button>
+        <Label layoutX="561.0" layoutY="586.0" prefHeight="38.0" prefWidth="39.0" text="至">
+         <font>
+            <Font size="20.0" />
+         </font></Label>
+        <Label layoutX="586.0" layoutY="43.0" prefHeight="48.0" prefWidth="29.0" text="至" textAlignment="CENTER">
+         <font>
+            <Font size="24.0" />
+         </font></Label>
+        <AreaChart fx:id="areaChart" layoutX="398.0" layoutY="527.0" prefHeight="221.0" prefWidth="322.0" visible="false">
+            <xAxis>
+                <CategoryAxis side="BOTTOM" />
+            </xAxis>
+            <yAxis>
+                <NumberAxis side="LEFT" />
+            </yAxis>
+        </AreaChart>
+    </children>
+</AnchorPane>

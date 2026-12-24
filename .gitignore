@@ -1,0 +1,27 @@
+# OS / IDE
+.DS_Store
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Python & virtualenvs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Java / Maven
+desktop-app/target/
+*.class
+*.jar
+
+# Runtime temp files
+UsedPreviousDataFilePath.txt
+data/outputs/*_filtered.csv
+desktop-app/src/main/resources/filedata_temp.csv
+
+# Local-only prototype & private interview notes (excluded from public GitHub repo)
+web-app/
+docs/THU_SIGS_Interview_Guide.md
+docs/THU_SIGS_Mock_QA_28.md

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.*?>
+<?import javafx.scene.chart.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<AnchorPane prefHeight="671.0" prefWidth="929.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.demo.Controller2">
+    <children>
+        <Label fx:id="amount" layoutX="14.0" layoutY="39.0" prefHeight="45.0" prefWidth="401.0" text="未来预测时间段总的电力负荷预测量:">
+            <font>
+                <Font size="24.0" />
+            </font>
+        </Label>
+        <AreaChart fx:id="chart" layoutX="69.0" layoutY="117.0" prefHeight="496.0" prefWidth="803.0">
+            <xAxis>
+                <CategoryAxis side="BOTTOM" />
+            </xAxis>
+            <yAxis>
+                <NumberAxis prefHeight="119.0" prefWidth="33.0" side="LEFT" />
+            </yAxis>
+        </AreaChart>
+        <TableView fx:id="Datadaoru" layoutX="229.0" layoutY="134.0" prefHeight="200.0" prefWidth="200.0" visible="false">
+            <columns>
+                <TableColumn fx:id="Column1" prefWidth="95.0" text="电力负荷预测量" />
+                <TableColumn fx:id="Column2" prefWidth="104.0" text="时间" />
+            </columns>
+        </TableView>
+        <Label fx:id="label" layoutX="445.0" layoutY="46.0" prefHeight="32.0" prefWidth="122.0" text="AMOUNT">
+            <font>
+                <Font size="24.0" />
+            </font>
+        </Label>
+        <Label layoutX="598.0" layoutY="46.0" prefHeight="32.0" prefWidth="74.0" text="KW">
+            <font>
+                <Font size="24.0" />
+            </font>
+        </Label>
+        <Button fx:id="Button" layoutX="734.0" layoutY="28.0" mnemonicParsing="false" onAction="#handleButtonClick" prefHeight="67.0" prefWidth="158.0" text="查询历史数据">
+            <font>
+                <Font size="24.0" />
+            </font>
+        </Button>
+    </children>
+</AnchorPane>

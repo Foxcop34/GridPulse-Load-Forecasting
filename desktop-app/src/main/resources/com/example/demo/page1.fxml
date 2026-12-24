@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.text.*?>
+<?import java.lang.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.effect.*?>
+<?import javafx.scene.layout.*?>
+
+<Pane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="735.0" prefWidth="1177.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.demo.Controller1">
+    <effect>
+        <DisplacementMap>
+            <mapData>
+                <FloatMap />
+            </mapData>
+        </DisplacementMap>
+    </effect>
+   <children>
+      <Label layoutX="204.0" layoutY="521.0" text="本次预测开始时间为：">
+         <font>
+            <Font size="24.0" />
+         </font>
+      </Label>
+       <Button fx:id="databaseIn" blendMode="COLOR_BURN" layoutX="42.0" layoutY="31.0" mnemonicParsing="false" onAction="#dbInClick" prefHeight="101.0" prefWidth="246.0" style="-fx-background-color: black;" text="+导入过往数据" textFill="WHITE">
+         <font>
+            <Font size="25.0" />
+         </font></Button>
+       <ScrollPane layoutX="114.0" layoutY="147.0" prefHeight="355.0" prefWidth="1010.0">
+          <content>
+              <TableView fx:id="filedatas" prefHeight="354.0" prefWidth="1017.0">
+                  <columns>
+                  <TableColumn fx:id="selectColumn" prefWidth="44.0" text="选择" />
+                      <TableColumn fx:id="nameColumn" prefWidth="236.0" text="文件名" />
+                  <TableColumn fx:id="pathColumn" prefWidth="341.0" text="文件地址" />
+                      <TableColumn fx:id="dateColumn" prefWidth="270.0" text="导入日期" />
+                  <TableColumn fx:id="deleteColumn" prefWidth="130.0" />
+                  </columns>
+              </TableView>
+          </content>
+       </ScrollPane>
+      <Button fx:id="startP" layoutX="461.0" layoutY="575.0" mnemonicParsing="false" onAction="#startPreview" prefHeight="81.0" prefWidth="260.0" text="开始预测" textAlignment="CENTER">
+         <font>
+            <Font size="41.0" />
+         </font></Button>
+      <Label fx:id="startTime" layoutX="493.0" layoutY="525.0" prefHeight="24.0" prefWidth="144.0" />
+   </children>
+</Pane>

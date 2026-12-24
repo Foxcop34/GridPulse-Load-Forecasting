@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GridPulse Pro · 智能电网短期负荷预测与调度推演平台</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --surface: #111a2e;
+      --surface-2: #17233b;
+      --border: #243352;
+      --text: #eef2ff;
+      --muted: #8b9ec2;
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Inter", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, #12203f 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Top Header */
+    header {
+      position: sticky; top: 0; z-index: 30;
+      backdrop-filter: blur(12px);
+      background: rgba(7, 13, 25, 0.85);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      display: grid; place-items: center; font-weight: 800; color: #070d19; font-size: 18px;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand small { display: block; font-size: 11px; color: var(--muted); }
+
+    .nav-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.16s;
+    }
+    .pill:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .pill.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(129,140,248,0.2));
+      color: var(--cyan); border-color: rgba(56,189,248,0.45);
+    }
+
+    .toolbar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    select, input[type="date"] {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 8px; font-size: 13px;
+    }
+    .btn {
+      background: linear-gradient(135deg, var(--cyan), #0ea5e9); color: #070d19;
+      border: none; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: transform 0.1s, opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-ghost {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    main { max-width: 1360px; margin: 0 auto; padding: 20px 24px 48px; }
+    .view { display: none; animation: fadeIn 0.2s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    /* Cards & Grids */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: linear-gradient(180deg, var(--surface), rgba(17,26,46,0.7));
+      border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
+      position: relative; overflow: hidden;
+    }
+    .kpi::after {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--cyan), transparent);
+    }
+    .kpi.emerald::after { background: linear-gradient(90deg, var(--emerald), transparent); }
+    .kpi.amber::after { background: linear-gradient(90deg, var(--amber), transparent); }
+    .kpi.indigo::after { background: linear-gradient(90deg, var(--indigo), transparent); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .kpi-val { font-size: 25px; font-weight: 800; letter-spacing: -0.5px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .kpi-sub strong { color: var(--emerald); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px 20px; margin-bottom: 18px;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
+
+    .tag {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      white-space: nowrap; display: inline-block;
+      background: rgba(56,189,248,0.14); color: var(--cyan); border: 1px solid rgba(56,189,248,0.3);
+    }
+    .tag.green { background: rgba(52,211,153,0.14); color: var(--emerald); border-color: rgba(52,211,153,0.35); }
+    .tag.amber { background: rgba(251,191,36,0.14); color: var(--amber); border-color: rgba(251,191,36,0.35); }
+    .tag.rose { background: rgba(251,113,133,0.14); color: var(--rose); border-color: rgba(251,113,133,0.35); }
+
+    /* Charts */
+    .chart-wrap { position: relative; width: 100%; height: 340px; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .tip {
+      position: absolute; pointer-events: none; display: none; z-index: 20;
+      background: rgba(7,13,25,0.95); border: 1px solid var(--cyan);
+      border-radius: 10px; padding: 9px 12px; font-size: 12px; line-height: 1.6;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; align-items: center; }
+    .sw { width: 11px; height: 11px; border-radius: 3px; display: inline-block; margin-right: 5px; vertical-align: -1px; }
+
+    /* Feature Importance Bars */
+    .fi-row { display: grid; grid-template-columns: 165px 1fr 56px; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12px; }
+    .fi-label { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fi-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .fi-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--indigo), var(--cyan)); }
+    .fi-val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    /* Tables */
+    .table-box { overflow-x: auto; max-height: 390px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: var(--surface-2); color: var(--muted); font-weight: 600; position: sticky; top: 0; }
+    tr:hover td { background: rgba(56,189,248,0.05); }
+    tr.champ td { background: rgba(52,211,153,0.06); }
+
+    /* What-If Simulator Controls */
+    .sim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .sim-ctrl { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .sim-ctrl label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .sim-ctrl label strong { color: var(--cyan); font-size: 13px; }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+    .alert-banner {
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 50;
+      background: var(--surface-2); border: 1px solid var(--cyan); color: var(--text);
+      padding: 10px 16px; border-radius: 10px; font-size: 13px; display: none;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">⚡</div>
+      <div>
+        <h1>GridPulse Pro</h1>
+        <small>智能电网短期负荷预测 · 不确定性量化 · 极端天气推演</small>
+      </div>
+    </div>
+
+    <div class="nav-pills">
+      <button class="pill active" onclick="openView('v-forecast', this)">调度预测总览</button>
+      <button class="pill" onclick="openView('v-arena', this)">多模型竞技场</button>
+      <button class="pill" onclick="openView('v-sim', this)">极端天气推演</button>
+      <button class="pill" onclick="openView('v-data', this)">数据中心</button>
+    </div>
+
+    <div class="toolbar">
+      <select id="dsSelect" title="选择数据集"></select>
+      <select id="daysSelect" title="预测天数">
+        <option value="7">7 天</option>
+        <option value="14">14 天</option>
+        <option value="30" selected>30 天</option>
+      </select>
+      <button class="btn" id="retrainBtn" onclick="runArena()">重新训练</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- VIEW 1: 调度预测总览 -->
+    <section id="v-forecast" class="view active">
+      <div class="kpi-grid">
+        <div class="kpi emerald">
+          <div class="kpi-label"><span>集成模型测试集 MAPE</span><span class="tag green" id="kpiGain">--</span></div>
+          <div class="kpi-val" id="kpiMape">--</div>
+          <div class="kpi-sub" id="kpiRmse">RMSE -- kW · R² --</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span>未来时段总预测电量</span><span class="tag" id="kpiSpan">30 天</span></div>
+          <div class="kpi-val" id="kpiTotal">--</div>
+          <div class="kpi-sub" id="kpiPeakSub">峰值 -- kW / 谷值 -- kW</div>
+        </div>
+        <div class="kpi amber">
+          <div class="kpi-label"><span>日峰值负荷预测误差</span><span class="tag amber">旋转备用参考</span></div>
+          <div class="kpi-val" id="kpiPeakMape">--</div>
+          <div class="kpi-sub" id="kpiPeakMae">Peak MAE -- kW</div>
+        </div>
+        <div class="kpi indigo">
+          <div class="kpi-label"><span>CQR-ACI 80% 区间覆盖率</span><span class="tag green" id="kpiCqrTag">共形校准</span></div>
+          <div class="kpi-val" id="kpiPicp">--</div>
+          <div class="kpi-sub" id="kpiElapsed">未校准 --% → CQR-ACI --%</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">
+            短期电力负荷概率预测曲线（含 P10–P90 不确定性带）
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <div class="legend">
+              <span><i class="sw" style="background:rgba(56,189,248,0.22);border:1px solid rgba(56,189,248,0.5)"></i>P10–P90 置信带</span>
+              <span><i class="sw" style="background:#38bdf8"></i>模型预测</span>
+              <span><i class="sw" style="background:#fbbf24"></i>真实负荷</span>
+            </div>
+            <select id="modelCurveSelect" onchange="renderMainChart()">
+              <option value="ensemble">异构 Stacking + CQR-ACI</option>
+              <option value="extratrees">残差 ExtraTrees</option>
+              <option value="gbdt">残差 HistGBR</option>
+              <option value="mlp">残差 MLP 神经网络</option>
+              <option value="ridge">残差 Ridge 线性模型</option>
+              <option value="seasonal_naive">上周同期基线</option>
+            </select>
+            <select id="zoomSelect" onchange="renderMainChart()">
+              <option value="168" selected>最近 7 天 (168h)</option>
+              <option value="336">最近 14 天 (336h)</option>
+              <option value="all">全部展示时段</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="mainCanvas"></canvas>
+          <div id="mainTip" class="tip"></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">特征重要性 Top 10（可解释性 XAI）</div>
+            <span class="tag">Permutation Importance</span>
+          </div>
+          <div id="fiContainer"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">24 小时分时段误差分布（Hourly RMSE）</div>
+            <span class="tag amber">早晚高峰诊断</span>
+          </div>
+          <div class="chart-wrap" style="height:265px;">
+            <canvas id="hourlyCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: 多模型竞技场 -->
+    <section id="v-arena" class="view">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">残差学习 6 模型竞技场（严格因果 24h 滚动测试集）</div>
+          <span class="tag green">Δy_t = y_t - y_{t-168} · 按 RMSE 排位</span>
+        </div>
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>模型名称</th>
+                <th>类别</th>
+                <th>RMSE (kW)</th>
+                <th>MAE (kW)</th>
+                <th>MAPE (%)</th>
+                <th>R²</th>
+                <th>日峰值 MAPE</th>
+                <th>耗时</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="arenaBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">跨季节扩展窗口滚动交叉验证（Expanding-Window Walk-Forward CV）</div>
+          <span class="tag" id="wfSummaryBadge">消除单月季节偏差</span>
+        </div>
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr>
+                <th>折次</th>
+                <th>测试时段（不同季节）</th>
+                <th>训练天数</th>
+                <th>Naive MAPE</th>
+                <th>Ridge MAPE</th>
+                <th>HistGBR MAPE</th>
+                <th>ExtraTrees MAPE</th>
+                <th>融合模型 MAPE</th>
+                <th>融合日峰值 MAPE</th>
+              </tr>
+            </thead>
+            <tbody id="wfBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: 极端天气情景推演 -->
+    <section id="v-sim" class="view">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">What-If 跨季节极端天气与节假日推演（72h）</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="simSeason" onchange="onSimInput()"></select>
+            <button class="btn btn-ghost" onclick="applyPreset('summer', 0.22, 0.15, 0, 0)">🔥 夏季热浪</button>
+            <button class="btn btn-ghost" onclick="applyPreset('winter', -0.22, 0.05, 1, 0)">❄️ 冬季寒潮</button>
+            <button class="btn btn-ghost" onclick="applyPreset(null, 0.0, 0.0, 0, 1)">🎉 法定节假日</button>
+            <button class="btn btn-ghost" onclick="applyPreset(null, 0, 0, null, null)">重置基准</button>
+          </div>
+        </div>
+
+        <div class="sim-grid">
+          <div class="sim-ctrl">
+            <label><span>温度扰动 ΔT（归一化）</span><strong id="lblTemp">0.00</strong></label>
+            <input type="range" id="simTemp" min="-0.30" max="0.30" step="0.02" value="0" oninput="onSimInput()" />
+          </div>
+          <div class="sim-ctrl">
+            <label><span>湿度扰动 ΔH（归一化）</span><strong id="lblHum">0.00</strong></label>
+            <input type="range" id="simHum" min="-0.30" max="0.30" step="0.02" value="0" oninput="onSimInput()" />
+          </div>
+          <div class="sim-ctrl">
+            <label><span>降雨情景</span><strong id="lblRain">按原数据</strong></label>
+            <select id="simRain" style="width:100%" onchange="onSimInput()">
+              <option value="auto">按原数据</option>
+              <option value="0">无降雨 (0)</option>
+              <option value="1">强降雨 (1)</option>
+            </select>
+          </div>
+          <div class="sim-ctrl">
+            <label><span>节假日情景</span><strong id="lblHol">按原数据</strong></label>
+            <select id="simHol" style="width:100%" onchange="onSimInput()">
+              <option value="auto">按原数据</option>
+              <option value="0">工作日 (0)</option>
+              <option value="1">节假日 (1)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="alert-banner" id="simBanner">
+          <div>
+            <span class="tag green" id="simAlertTag">运行平稳</span>
+            <span id="simAdvice" style="margin-left:10px;font-size:13px;color:var(--text);">拖动上方滑块或点击预设场景，即可实时推演极端天气对电网负荷峰值的影响。</span>
+          </div>
+          <div style="font-size:13px;color:var(--muted);">
+            峰值变化：<strong id="simPeakDelta" style="color:var(--cyan)">0.0 kW (0.00%)</strong> · 电量变化：<strong id="simTotalDelta" style="color:var(--amber)">0.00 MWh</strong>
+          </div>
+        </div>
+
+        <div class="chart-wrap" style="height:330px;">
+          <canvas id="simCanvas"></canvas>
+          <div id="simTip" class="tip"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: 数据中心 -->
+    <section id="v-data" class="view">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">数据质量体检与数据集管理</div>
+          <div>
+            <input type="file" id="uploadInput" accept=".csv,.CSV" style="display:none" onchange="uploadFile(event)" />
+            <button class="btn" onclick="document.getElementById('uploadInput').click()">+ 上传自定义 CSV</button>
+          </div>
+        </div>
+        <div class="kpi-grid" id="profileCards"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">预测结果明细查询与导出</div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <input type="date" id="fStart" onchange="renderDataTable()" />
+            <span style="color:var(--muted)">至</span>
+            <input type="date" id="fEnd" onchange="renderDataTable()" />
+            <button class="btn btn-ghost" onclick="downloadCSV()">导出 CSV</button>
+          </div>
+        </div>
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>真实负荷 (kW)</th>
+                <th>集成预测 P50</th>
+                <th>P10 下界</th>
+                <th>P90 上界</th>
+                <th>偏差 (kW)</th>
+                <th>相对误差</th>
+              </tr>
+            </thead>
+            <tbody id="detailBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let arenaData = null;
+    let simData = null;
+    let simTimer = null;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = "none"; }, 3200);
+    }
+
+    function openView(id, btn) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      btn.classList.add("active");
+      setTimeout(() => {
+        if (id === "v-forecast") { renderMainChart(); renderHourlyChart(); }
+        if (id === "v-sim") { if (!simData) runSim(); else renderSimChart(); }
+      }, 30);
+    }
+
+    async function loadDatasets(selected) {
+      const res = await fetch("/api/datasets");
+      const json = await res.json();
+      const sel = document.getElementById("dsSelect");
+      const current = selected || sel.value || "household_power_consumption_days.csv";
+      sel.innerHTML = json.datasets.map(d =>
+        `<option value="${d.fileName}" ${d.fileName === current ? "selected" : ""}>${d.fileName} (${d.isMultivariate ? "多变量" : "单变量"} · ${d.rows}行)</option>`
+      ).join("");
+    }
+
+    async function runArena() {
+      const btn = document.getElementById("retrainBtn");
+      btn.disabled = true;
+      btn.textContent = "训练 5 个模型中...";
+      try {
+        const res = await fetch("/api/arena/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            dataset: document.getElementById("dsSelect").value,
+            showDays: parseInt(document.getElementById("daysSelect").value, 10)
+          })
+        });
+        const json = await res.json();
+        if (!res.ok || json.error) throw new Error(json.error || "训练失败");
+        applyArena(json);
+        toast(`多模型竞技场完成（${json.elapsedSec}s）· 测试集 MAPE ${json.ensembleMetrics.MAPE}%`);
+      } catch (err) {
+        toast("错误：" + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "重新训练";
+      }
+    }
+
+    function applyArena(data) {
+      arenaData = data;
+      simData = null;
+
+      // KPIs
+      const m = data.ensembleMetrics;
+      document.getElementById("kpiMape").textContent = m.MAPE.toFixed(2) + "%";
+      document.getElementById("kpiGain").textContent = (data.mapeGainVsNaive >= 0 ? "较基线降 " : "较基线升 ") + Math.abs(data.mapeGainVsNaive) + "%";
+      document.getElementById("kpiRmse").innerHTML = `RMSE <strong>${m.RMSE}</strong> kW · R² <strong>${m.R2}</strong>`;
+      document.getElementById("kpiTotal").textContent = data.totalPredictedMWh.toLocaleString() + " MWh";
+      document.getElementById("kpiSpan").textContent = `未来 ${data.showDays} 天`;
+      document.getElementById("kpiPeakSub").textContent = `峰值 ${data.peakPredictedKW} kW / 谷值 ${data.valleyPredictedKW} kW`;
+      document.getElementById("kpiPeakMape").textContent = m.Peak_MAPE.toFixed(2) + "%";
+      document.getElementById("kpiPeakMae").textContent = `日峰值 MAE ${m.Peak_MAE} kW`;
+      document.getElementById("kpiPicp").textContent = (m.PICP_80 || 80).toFixed(1) + "%";
+      const cqr = data.cqrAudit;
+      document.getElementById("kpiCqrTag").textContent = `CQR q0=${cqr.cqrInitMargin}kW`;
+      document.getElementById("kpiElapsed").innerHTML = `未校准 ${cqr.testRawPicp}% → <strong>CQR-ACI ${cqr.testCalibratedPicp}%</strong> · ${data.elapsedSec}s`;
+
+      // Walk-Forward CV Table
+      const wf = data.walkForwardCV;
+      document.getElementById("wfSummaryBadge").textContent =
+        `${wf.nFolds}折均值 MAPE：融合 ${wf.meanMape.ens}% vs Naive ${wf.meanMape.naive}%`;
+      document.getElementById("wfBody").innerHTML = wf.folds.map(f => `
+        <tr>
+          <td>Fold ${f.fold}</td>
+          <td>${f.period}</td>
+          <td>${f.trainDays} 天</td>
+          <td>${f.naiveMape}%</td>
+          <td>${f.ridgeMape}%</td>
+          <td>${f.gbdtMape}%</td>
+          <td>${f.etMape}%</td>
+          <td><strong style="color:var(--emerald)">${f.ensMape}%</strong></td>
+          <td>${f.ensPeakMape}%</td>
+        </tr>
+      `).join("") + `
+        <tr class="champ">
+          <td colspan="3"><strong>跨季节 ${wf.nFolds} 折平均 MAPE</strong></td>
+          <td>${wf.meanMape.naive}%</td>
+          <td>${wf.meanMape.ridge}%</td>
+          <td>${wf.meanMape.gbdt}%</td>
+          <td>${wf.meanMape.et}%</td>
+          <td><strong style="color:var(--cyan)">${wf.meanMape.ens}%</strong></td>
+          <td>—</td>
+        </tr>
+      `;
+
+      // Populate available seasonal windows for What-If simulator
+      const sSel = document.getElementById("simSeason");
+      sSel.innerHTML = (data.availableSeasons || []).map(s =>
+        `<option value="${s.id}">${s.label}</option>`
+      ).join("");
+
+      // Feature Importance
+      document.getElementById("fiContainer").innerHTML = data.featureImportance.map(f => `
+        <div class="fi-row">
+          <div class="fi-label" title="${f.feature}">${f.label}</div>
+          <div class="fi-track"><div class="fi-fill" style="width:${f.pct}%"></div></div>
+          <div class="fi-val">${f.importance.toFixed(1)}</div>
+        </div>
+      `).join("");
+
+      // Arena Table
+      document.getElementById("arenaBody").innerHTML = data.arena.map((row, idx) => `
+        <tr class="${row.isChampion ? "champ" : ""}">
+          <td>${idx === 0 ? "🏆 #1" : "#" + (idx + 1)}</td>
+          <td><strong>${row.name}</strong></td>
+          <td><span class="tag ${row.isChampion ? "green" : ""}">${row.type}</span></td>
+          <td><strong>${row.metrics.RMSE}</strong></td>
+          <td>${row.metrics.MAE}</td>
+          <td>${row.metrics.MAPE}%</td>
+          <td>${row.metrics.R2}</td>
+          <td>${row.metrics.Peak_MAPE}%</td>
+          <td>${row.trainSec}s</td>
+          <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px;" onclick="inspectModel('${row.id}')">看曲线</button></td>
+        </tr>
+      `).join("");
+
+      // Data Profile Cards
+      const p = data.profile;
+      document.getElementById("profileCards").innerHTML = `
+        <div class="kpi"><div class="kpi-label"><span>当前数据集</span><span class="tag ${p.isMultivariate ? "green" : ""}">${p.isMultivariate ? "多变量" : "单变量"}</span></div><div class="kpi-val" style="font-size:18px">${p.fileName}</div><div class="kpi-sub">${p.startTime} ~ ${p.endTime}</div></div>
+        <div class="kpi"><div class="kpi-label"><span>样本规模</span></div><div class="kpi-val">${p.rows.toLocaleString()}</div><div class="kpi-sub">共 ${p.days} 天 · 缺失修复 ${p.missingFixed} · 去重 ${p.duplicatesRemoved}</div></div>
+        <div class="kpi"><div class="kpi-label"><span>峰谷比 / 负荷率</span></div><div class="kpi-val">${p.peakValleyRatio}x</div><div class="kpi-sub">负荷率 ${(p.loadFactor * 100).toFixed(1)}% · 均值 ${p.meanLoad} kW</div></div>
+        <div class="kpi"><div class="kpi-label"><span>IQR 异常尖峰点</span></div><div class="kpi-val">${p.outlierPoints}</div><div class="kpi-sub">极值区间 ${p.valleyLoad} ~ ${p.peakLoad} kW</div></div>
+      `;
+
+      // Date filter defaults
+      if (data.records.length) {
+        document.getElementById("fStart").value = data.records[0].time.slice(0, 10);
+        document.getElementById("fEnd").value = data.records[data.records.length - 1].time.slice(0, 10);
+      }
+
+      renderMainChart();
+      renderHourlyChart();
+      renderDataTable();
+    }
+
+    function inspectModel(modelId) {
+      document.getElementById("modelCurveSelect").value = modelId;
+      document.querySelectorAll(".pill")[0].click();
+    }
+
+    function renderMainChart() {
+      if (!arenaData) return;
+      const key = document.getElementById("modelCurveSelect").value;
+      const zoom = document.getElementById("zoomSelect").value;
+      const recs = zoom === "all" ? arenaData.records : arenaData.records.slice(-parseInt(zoom, 10));
+
+      const canvas = document.getElementById("mainCanvas");
+      const tip = document.getElementById("mainTip");
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (!rect.width) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      const pad = { l: 64, r: 18, t: 16, b: 32 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      let minV = Infinity, maxV = -Infinity;
+      recs.forEach(r => {
+        minV = Math.min(minV, r.actual, r[key], r.p10);
+        maxV = Math.max(maxV, r.actual, r[key], r.p90);
+      });
+      const m = (maxV - minV) * 0.08 || 100;
+      minV -= m; maxV += m;
+      const xAt = i => pad.l + (recs.length === 1 ? pw / 2 : (i / (recs.length - 1)) * pw);
+      const yAt = v => pad.t + ph - ((v - minV) / (maxV - minV)) * ph;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.strokeStyle = "#243352"; ctx.fillStyle = "#8b9ec2"; ctx.font = "11px sans-serif";
+      for (let g = 0; g <= 4; g++) {
+        const y = pad.t + (ph * g) / 4;
+        const val = maxV - ((maxV - minV) * g) / 4;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillText(val.toFixed(0), 6, y + 4);
+      }
+      for (let t = 0; t <= 6; t++) {
+        const idx = Math.min(recs.length - 1, Math.round((t / 6) * (recs.length - 1)));
+        ctx.fillText(recs[idx].time.slice(5, 16), Math.max(pad.l, Math.min(W - 86, xAt(idx) - 28)), H - 8);
+      }
+
+      // P10 - P90 Uncertainty Band (shown when viewing ensemble or gbdt)
+      if (key === "ensemble" || key === "gbdt") {
+        ctx.beginPath();
+        recs.forEach((r, i) => i === 0 ? ctx.moveTo(xAt(i), yAt(r.p90)) : ctx.lineTo(xAt(i), yAt(r.p90)));
+        for (let i = recs.length - 1; i >= 0; i--) ctx.lineTo(xAt(i), yAt(recs[i].p10));
+        ctx.closePath();
+        ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+        ctx.fill();
+      }
+
+      // Actual
+      ctx.beginPath();
+      recs.forEach((r, i) => i === 0 ? ctx.moveTo(xAt(i), yAt(r.actual)) : ctx.lineTo(xAt(i), yAt(r.actual)));
+      ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 1.6; ctx.stroke();
+
+      // Predicted
+      ctx.beginPath();
+      recs.forEach((r, i) => i === 0 ? ctx.moveTo(xAt(i), yAt(r[key])) : ctx.lineTo(xAt(i), yAt(r[key])));
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.0; ctx.stroke();
+
+      canvas.onmousemove = (e) => {
+        const b = canvas.getBoundingClientRect();
+        const mx = e.clientX - b.left;
+        if (mx < pad.l || mx > W - pad.r) { tip.style.display = "none"; return; }
+        const idx = Math.max(0, Math.min(recs.length - 1, Math.round(((mx - pad.l) / pw) * (recs.length - 1))));
+        const r = recs[idx];
+        const err = r[key] - r.actual;
+        const ape = Math.abs(err) / Math.max(Math.abs(r.actual), 1e-6) * 100;
+        tip.style.display = "block";
+        tip.style.left = Math.min(W - 210, mx + 14) + "px";
+        tip.style.top = "14px";
+        tip.innerHTML = `<strong>${r.time}</strong><br/>预测：${r[key]} kW<br/>真实：${r.actual} kW<br/>80%区间：[${r.p10}, ${r.p90}]<br/>误差：${err >= 0 ? "+" : ""}${err.toFixed(1)} kW (${ape.toFixed(2)}%)`;
+      };
+      canvas.onmouseleave = () => { tip.style.display = "none"; };
+    }
+
+    function renderHourlyChart() {
+      if (!arenaData) return;
+      const canvas = document.getElementById("hourlyCanvas");
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (!rect.width) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      const pad = { l: 48, r: 12, t: 14, b: 26 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+      const vals = arenaData.hourlyRmse;
+      const maxV = Math.max(...vals) * 1.15 || 100;
+      const avgV = vals.reduce((a, b) => a + b, 0) / vals.length;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = "10px sans-serif";
+      const bw = (pw / 24) * 0.65;
+      vals.forEach((v, h) => {
+        const x = pad.l + (h + 0.175) * (pw / 24);
+        const bh = (v / maxV) * ph;
+        const y = pad.t + ph - bh;
+        ctx.fillStyle = v > avgV * 1.15 ? "#fbbf24" : "#38bdf8";
+        ctx.fillRect(x, y, bw, bh);
+        if (h % 2 === 0) { ctx.fillStyle = "#8b9ec2"; ctx.fillText(h + "h", x, H - 8); }
+      });
+      ctx.fillStyle = "#8b9ec2";
+      ctx.fillText(maxV.toFixed(0), 4, pad.t + 10);
+      ctx.fillText("0", 22, pad.t + ph);
+    }
+
+    function applyPreset(season, t, h, rain, hol) {
+      if (season) {
+        const sSel = document.getElementById("simSeason");
+        if ([...sSel.options].some(o => o.value === season)) sSel.value = season;
+      }
+      document.getElementById("simTemp").value = t;
+      document.getElementById("simHum").value = h;
+      document.getElementById("simRain").value = rain === null ? "auto" : String(rain);
+      document.getElementById("simHol").value = hol === null ? "auto" : String(hol);
+      onSimInput();
+    }
+
+    function onSimInput() {
+      const t = parseFloat(document.getElementById("simTemp").value);
+      const h = parseFloat(document.getElementById("simHum").value);
+      const r = document.getElementById("simRain").value;
+      const hol = document.getElementById("simHol").value;
+      document.getElementById("lblTemp").textContent = (t >= 0 ? "+" : "") + t.toFixed(2);
+      document.getElementById("lblHum").textContent = (h >= 0 ? "+" : "") + h.toFixed(2);
+      document.getElementById("lblRain").textContent = r === "auto" ? "按原数据" : (r === "1" ? "强降雨" : "无降雨");
+      document.getElementById("lblHol").textContent = hol === "auto" ? "按原数据" : (hol === "1" ? "节假日" : "工作日");
+      clearTimeout(simTimer);
+      simTimer = setTimeout(runSim, 120);
+    }
+
+    async function runSim() {
+      const r = document.getElementById("simRain").value;
+      const hol = document.getElementById("simHol").value;
+      const res = await fetch("/api/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tempDelta: parseFloat(document.getElementById("simTemp").value),
+          humidityDelta: parseFloat(document.getElementById("simHum").value),
+          rainOverride: r === "auto" ? null : parseFloat(r),
+          holidayOverride: hol === "auto" ? null : parseFloat(hol),
+          season: document.getElementById("simSeason").value || "summer",
+          horizonHours: 72
+        })
+      });
+      const json = await res.json();
+      if (!res.ok || json.error) {
+        document.getElementById("simAlertTag").className = "tag rose";
+        document.getElementById("simAlertTag").textContent = "不支持单变量推演";
+        document.getElementById("simAdvice").textContent = json.error;
+        return;
+      }
+      simData = json;
+      const tag = document.getElementById("simAlertTag");
+      tag.textContent = json.alertLevel;
+      tag.className = "tag " + (json.alertLevel === "高危预警" ? "rose" : json.alertLevel === "中度关注" ? "amber" : "green");
+      document.getElementById("simAdvice").textContent = `[${json.windowRange} · 均温 ${json.baseTempAvg}→${json.simTempAvg}] ` + json.dispatchAdvice;
+      document.getElementById("simPeakDelta").textContent = `${json.peakDeltaKW >= 0 ? "+" : ""}${json.peakDeltaKW} kW (${json.peakDeltaPct >= 0 ? "+" : ""}${json.peakDeltaPct}%)`;
+      document.getElementById("simTotalDelta").textContent = `${json.totalDeltaMWh >= 0 ? "+" : ""}${json.totalDeltaMWh} MWh`;
+      renderSimChart();
+    }
+
+    function renderSimChart() {
+      if (!simData) return;
+      const pts = simData.points;
+      const canvas = document.getElementById("simCanvas");
+      const tip = document.getElementById("simTip");
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (!rect.width) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      const pad = { l: 64, r: 18, t: 16, b: 30 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      let minV = Infinity, maxV = -Infinity;
+      pts.forEach(p => { minV = Math.min(minV, p.baseline, p.scenario); maxV = Math.max(maxV, p.baseline, p.scenario); });
+      const m = (maxV - minV) * 0.1 || 100;
+      minV -= m; maxV += m;
+      const xAt = i => pad.l + (i / (pts.length - 1)) * pw;
+      const yAt = v => pad.t + ph - ((v - minV) / (maxV - minV)) * ph;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.strokeStyle = "#243352"; ctx.fillStyle = "#8b9ec2"; ctx.font = "11px sans-serif";
+      for (let g = 0; g <= 4; g++) {
+        const y = pad.t + (ph * g) / 4;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillText((maxV - ((maxV - minV) * g) / 4).toFixed(0), 6, y + 4);
+      }
+      for (let t = 0; t <= 6; t++) {
+        const idx = Math.min(pts.length - 1, Math.round((t / 6) * (pts.length - 1)));
+        ctx.fillText(pts[idx].time, Math.max(pad.l, Math.min(W - 80, xAt(idx) - 24)), H - 8);
+      }
+
+      // Baseline dashed
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      pts.forEach((p, i) => i === 0 ? ctx.moveTo(xAt(i), yAt(p.baseline)) : ctx.lineTo(xAt(i), yAt(p.baseline)));
+      ctx.strokeStyle = "#8b9ec2"; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.restore();
+
+      // Scenario solid
+      ctx.beginPath();
+      pts.forEach((p, i) => i === 0 ? ctx.moveTo(xAt(i), yAt(p.scenario)) : ctx.lineTo(xAt(i), yAt(p.scenario)));
+      ctx.strokeStyle = simData.peakDeltaKW >= 0 ? "#fb7185" : "#34d399";
+      ctx.lineWidth = 2.4; ctx.stroke();
+
+      canvas.onmousemove = (e) => {
+        const b = canvas.getBoundingClientRect();
+        const mx = e.clientX - b.left;
+        if (mx < pad.l || mx > W - pad.r) { tip.style.display = "none"; return; }
+        const idx = Math.max(0, Math.min(pts.length - 1, Math.round(((mx - pad.l) / pw) * (pts.length - 1))));
+        const p = pts[idx];
+        tip.style.display = "block";
+        tip.style.left = Math.min(W - 200, mx + 14) + "px";
+        tip.style.top = "14px";
+        tip.innerHTML = `<strong>${p.time}</strong><br/>基准预测：${p.baseline} kW<br/>情景预测：${p.scenario} kW<br/>净变化：${p.delta >= 0 ? "+" : ""}${p.delta} kW`;
+      };
+      canvas.onmouseleave = () => { tip.style.display = "none"; };
+    }
+
+    function renderDataTable() {
+      if (!arenaData) return;
+      const s = document.getElementById("fStart").value;
+      const e = document.getElementById("fEnd").value;
+      const rows = arenaData.records.filter(r => (!s || r.time.slice(0, 10) >= s) && (!e || r.time.slice(0, 10) <= e));
+      document.getElementById("detailBody").innerHTML = rows.slice(0, 500).map(r => `
+        <tr>
+          <td>${r.time}</td>
+          <td>${r.actual.toFixed(2)}</td>
+          <td><strong>${r.ensemble.toFixed(2)}</strong></td>
+          <td style="color:var(--muted)">${r.p10.toFixed(2)}</td>
+          <td style="color:var(--muted)">${r.p90.toFixed(2)}</td>
+          <td style="color:${Math.abs(r.ape) > 5 ? "var(--amber)" : "var(--emerald)"}">${r.error >= 0 ? "+" : ""}${r.error.toFixed(2)}</td>
+          <td>${r.ape.toFixed(2)}%</td>
+        </tr>
+      `).join("");
+    }
+
+    function downloadCSV() {
+      const s = document.getElementById("fStart").value;
+      const e = document.getElementById("fEnd").value;
+      window.location.href = `/api/export?start=${encodeURIComponent(s)}&end=${encodeURIComponent(e)}`;
+    }
+
+    async function uploadFile(ev) {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const content = await f.text();
+      const res = await fetch("/api/datasets/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: f.name, content })
+      });
+      const json = await res.json();
+      if (json.error) { toast(json.error); return; }
+      await loadDatasets(f.name);
+      toast(`已导入 ${f.name}，正在自动运行多模型预测...`);
+      await runArena();
+    }
+
+    window.addEventListener("resize", () => {
+      renderMainChart();
+      renderHourlyChart();
+      renderSimChart();
+    });
+
+    (async function boot() {
+      await loadDatasets();
+      const res = await fetch("/api/arena/latest");
+      if (res.ok) applyArena(await res.json());
+    })();
+  </script>
+</body>
+</html>
